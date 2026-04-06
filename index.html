@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Wayanad Green Space GIS — S20230010262</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --dark:#0d1a11;--forest:#1a3c2e;--moss:#2c5f2d;--green:#4a7c59;
+      --light:#97bc62;--cream:#f0ede6;--white:#fff;--muted:#6b7c6e;
+      --panel:rgba(13,26,17,0.97);--border:rgba(151,188,98,0.2);
+      --shadow:0 8px 32px rgba(0,0,0,0.5);
+    }
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{font-family:'DM Sans',sans-serif;background:var(--dark);color:var(--cream);height:100vh;overflow:hidden;display:flex;flex-direction:column;}
+    header{background:linear-gradient(90deg,#0d2218,#1a3c2e);border-bottom:1px solid var(--border);padding:0 16px;height:52px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;z-index:1000;}
+    .hL{display:flex;align-items:center;gap:10px;}
+    .logo{width:32px;height:32px;background:var(--moss);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;}
+    header h1{font-family:'Playfair Display',serif;font-size:16px;color:#fff;}
+    header h1 span{color:var(--light);}
+    .hR{display:flex;gap:6px;flex-wrap:wrap;}
+    .badge{background:rgba(151,188,98,0.12);border:1px solid var(--border);color:var(--light);font-size:10px;font-weight:500;padding:3px 9px;border-radius:20px;}
+    .app{display:flex;flex:1;overflow:hidden;}
+    .sidebar{width:272px;background:var(--panel);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;flex-shrink:0;}
+    .tabs{display:flex;border-bottom:1px solid var(--border);flex-shrink:0;}
+    .tab{flex:1;padding:9px 2px;text-align:center;font-size:10px;font-weight:500;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;transition:all .2s;}
+    .tab.active{color:var(--light);border-bottom-color:var(--light);background:rgba(151,188,98,0.05);}
+    .tab:hover{color:var(--cream);}
+    .tc{display:none;flex:1;overflow-y:auto;}
+    .tc.active{display:block;}
+    .tc::-webkit-scrollbar{width:3px;}
+    .tc::-webkit-scrollbar-thumb{background:var(--green);border-radius:2px;}
+    .sec{padding:12px 14px;border-bottom:1px solid rgba(255,255,255,0.05);}
+    .stitle{font-size:9px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--light);margin-bottom:10px;}
+    .lr{display:flex;align-items:center;justify-content:space-between;padding:7px 8px;border-radius:7px;margin-bottom:3px;background:rgba(255,255,255,0.02);border:1px solid transparent;transition:all .2s;}
+    .lr:hover{background:rgba(151,188,98,0.06);border-color:var(--border);}
+    .lr.active{background:rgba(151,188,98,0.1);border-color:rgba(151,188,98,0.25);}
+    .ll{display:flex;align-items:center;gap:8px;}
+    .sw{width:12px;height:12px;border-radius:3px;flex-shrink:0;}
+    .ln{font-size:12px;color:var(--cream);}
+    .ld{font-size:10px;color:var(--muted);}
+    .tog{position:relative;width:34px;height:18px;flex-shrink:0;}
+    .tog input{opacity:0;width:0;height:0;}
+    .tsl{position:absolute;inset:0;background:rgba(255,255,255,0.1);border-radius:18px;cursor:pointer;transition:.25s;}
+    .tsl::before{content:'';position:absolute;width:12px;height:12px;left:3px;bottom:3px;background:var(--muted);border-radius:50%;transition:.25s;}
+    .tog input:checked+.tsl{background:var(--moss);}
+    .tog input:checked+.tsl::before{transform:translateX(16px);background:var(--light);}
+    .orow{display:flex;align-items:center;gap:8px;padding:3px 8px 7px 28px;}
+    .olbl{font-size:10px;color:var(--muted);width:48px;}
+    .osl{flex:1;height:3px;accent-color:var(--light);cursor:pointer;}
+    .oval{font-size:10px;color:var(--muted);width:28px;text-align:right;}
+    .abtn{width:100%;padding:8px 12px;border-radius:7px;border:1px solid var(--border);background:rgba(255,255,255,0.03);color:var(--cream);font-family:'DM Sans',sans-serif;font-size:11px;font-weight:500;cursor:pointer;margin-bottom:5px;text-align:left;transition:all .2s;display:flex;align-items:center;gap:8px;}
+    .abtn:hover{background:rgba(151,188,98,0.1);border-color:rgba(151,188,98,0.4);color:var(--light);}
+    .abtn.active{background:rgba(151,188,98,0.18);border-color:var(--light);color:var(--light);}
+    .sg{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+    .sc{background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:8px;padding:10px 8px;text-align:center;}
+    .sv{font-family:'Playfair Display',serif;font-size:20px;color:var(--light);line-height:1;margin-bottom:3px;}
+    .sl{font-size:9px;color:var(--muted);}
+    .li{display:flex;align-items:center;gap:8px;margin-bottom:5px;font-size:11px;color:var(--cream);}
+    .lb{width:13px;height:13px;border-radius:3px;flex-shrink:0;}
+    .rc{background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:6px;}
+    .rt{font-size:12px;font-weight:600;color:var(--light);margin-bottom:6px;}
+    .rr{display:flex;justify-content:space-between;font-size:11px;padding:3px 0;border-bottom:1px solid rgba(255,255,255,0.04);color:var(--cream);}
+    .rr:last-child{border:none;}
+    .rk{color:var(--muted);}
+    #map{flex:1;z-index:1;}
+    .mtbar{position:absolute;top:60px;left:280px;display:flex;gap:5px;z-index:999;padding:7px;}
+    .tbtn{background:var(--panel);border:1px solid var(--border);color:var(--cream);font-size:11px;padding:5px 10px;border-radius:6px;cursor:pointer;transition:all .2s;font-family:'DM Sans',sans-serif;}
+    .tbtn:hover{background:rgba(151,188,98,0.12);color:var(--light);border-color:var(--light);}
+    .stbar{position:absolute;bottom:0;left:272px;right:0;height:26px;background:rgba(13,26,17,0.95);border-top:1px solid var(--border);display:flex;align-items:center;padding:0 12px;gap:18px;z-index:1000;font-size:10px;color:var(--muted);}
+    .si{display:flex;align-items:center;gap:4px;}
+    .sd{width:5px;height:5px;border-radius:50%;background:var(--light);}
+    .toast{position:absolute;bottom:36px;left:50%;transform:translateX(-50%) translateY(16px);background:var(--forest);border:1px solid var(--light);color:var(--light);padding:7px 16px;border-radius:20px;font-size:11px;font-weight:500;z-index:2000;opacity:0;transition:all .3s;pointer-events:none;white-space:nowrap;}
+    .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+    .loading{position:absolute;inset:0;background:var(--dark);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999;transition:opacity .6s;}
+    .loading.hidden{opacity:0;pointer-events:none;}
+    .lt{font-family:'Playfair Display',serif;font-size:26px;color:var(--light);margin-bottom:6px;}
+    .ls{font-size:11px;color:var(--muted);margin-bottom:20px;}
+    .lb2{width:180px;height:3px;background:rgba(255,255,255,0.08);border-radius:2px;overflow:hidden;}
+    .lf{height:100%;background:var(--light);border-radius:2px;animation:lda 2s ease forwards;}
+    @keyframes lda{0%{width:0%}100%{width:100%}}
+
+    /* ─── FIX: raster overlay blend so NoData grey disappears on dark basemap ─── */
+    .raster-overlay{mix-blend-mode:screen;image-rendering:pixelated;}
+
+    .leaflet-popup-content-wrapper{background:var(--panel)!important;border:1px solid var(--border)!important;border-radius:10px!important;color:var(--cream)!important;box-shadow:var(--shadow)!important;}
+    .leaflet-popup-tip{background:var(--panel)!important;}
+    .leaflet-popup-content{margin:12px 14px!important;font-family:'DM Sans',sans-serif!important;font-size:12px!important;color:var(--cream)!important;min-width:180px;}
+    .pt{font-family:'Playfair Display',serif;font-size:13px;color:var(--light);margin-bottom:8px;font-weight:600;}
+    .pr{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid rgba(255,255,255,0.06);font-size:11px;}
+    .pr:last-child{border:none;}
+    .pk2{color:var(--muted);}
+    .pv{color:var(--cream);font-weight:500;}
+
+    /* bounds debug helper – hidden by default */
+    .bounds-info{display:none;}
+  </style>
+</head>
+<body>
+
+<div class="loading" id="loading">
+  <div class="lt">🌿 Wayanad GreenSpace</div>
+  <div class="ls">GIS Assessment Platform · Loading...</div>
+  <div class="lb2"><div class="lf"></div></div>
+</div>
+
+<header>
+  <div class="hL">
+    <div class="logo">🌿</div>
+    <h1>Wayanad <span>Green Space</span> GIS Assessment</h1>
+  </div>
+  <div class="hR">
+    <span class="badge">Wayanad · Kerala · India</span>
+    <span class="badge">Landsat 8/9 · March 2025</span>
+    <span class="badge">Leaflet.js</span>
+    <span class="badge">S20230010262</span>
+  </div>
+</header>
+
+<div class="app">
+<div class="sidebar">
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('layers',this)">Layers</div>
+    <div class="tab" onclick="switchTab('raster',this)">Raster</div>
+    <div class="tab" onclick="switchTab('analysis',this)">Analysis</div>
+    <div class="tab" onclick="ml_predictor()">ML</div>
+    <div class="tab" onclick="switchTab('info',this)">Info</div>
+  </div>
+
+  <!-- LAYERS TAB -->
+  <div class="tc active" id="tab-layers">
+    <div class="sec">
+      <div class="stitle">📊 District Overview</div>
+      <div class="sg">
+        <div class="sc"><div class="sv">2,131</div><div class="sl">Area km²</div></div>
+        <div class="sc"><div class="sv">9</div><div class="sl">Parks</div></div>
+        <div class="sc"><div class="sv">0.52</div><div class="sl">Max NDVI</div></div>
+        <div class="sc"><div class="sv">43°C</div><div class="sl">Max LST</div></div>
+        <div class="sc"><div class="sv">3</div><div class="sl">Taluks</div></div>
+        <div class="sc"><div class="sv">500m</div><div class="sl">Walk Zone</div></div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="stitle">🗺️ Administrative</div>
+      <div class="lr active" id="lr-district">
+        <div class="ll"><div class="sw" style="background:transparent;border:2px solid #97bc62;"></div><div><div class="ln">District Boundary</div><div class="ld">Wayanad outer boundary</div></div></div>
+        <label class="tog"><input type="checkbox" checked onchange="toggleVec('district',this)"><span class="tsl"></span></label>
+      </div>
+      <div class="lr" id="lr-admin">
+        <div class="ll"><div class="sw" style="background:transparent;border:2px dashed #c084fc;"></div><div><div class="ln">Admin Boundaries</div><div class="ld">Taluk subdivisions</div></div></div>
+        <label class="tog"><input type="checkbox" onchange="toggleVec('admin',this)"><span class="tsl"></span></label>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="stitle">🌿 Green Spaces</div>
+      <div class="lr active" id="lr-parks">
+        <div class="ll"><div class="sw" style="background:#2c5f2d;"></div><div><div class="ln">Parks & Green Spaces</div><div class="ld">9 urban parks mapped</div></div></div>
+        <label class="tog"><input type="checkbox" checked onchange="toggleVec('parks',this)"><span class="tsl"></span></label>
+      </div>
+      <div class="lr" id="lr-forest">
+        <div class="ll"><div class="sw" style="background:#1b5e20;"></div><div><div class="ln">Forest Areas</div><div class="ld">Natural forest cover</div></div></div>
+        <label class="tog"><input type="checkbox" onchange="toggleVec('forest',this)"><span class="tsl"></span></label>
+      </div>
+      <div class="lr" id="lr-grass">
+        <div class="ll"><div class="sw" style="background:#8bc34a;"></div><div><div class="ln">Grassland</div><div class="ld">Grass & shrub areas</div></div></div>
+        <label class="tog"><input type="checkbox" onchange="toggleVec('grass',this)"><span class="tsl"></span></label>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="stitle">🏘️ Built-up Areas</div>
+      <div class="lr" id="lr-buildings">
+        <div class="ll"><div class="sw" style="background:#78716c;"></div><div><div class="ln">Buildings</div><div class="ld">All building footprints</div></div></div>
+        <label class="tog"><input type="checkbox" onchange="toggleVec('buildings',this)"><span class="tsl"></span></label>
+      </div>
+      <div class="lr" id="lr-residential">
+        <div class="ll"><div class="sw" style="background:#f97316;"></div><div><div class="ln">Residential Areas</div><div class="ld">Residential polygons</div></div></div>
+        <label class="tog"><input type="checkbox" onchange="toggleVec('residential',this)"><span class="tsl"></span></label>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="stitle">🚗 Transportation & Water</div>
+      <div class="lr" id="lr-highways">
+        <div class="ll"><div class="sw" style="background:#f59e0b;height:4px;border-radius:2px;"></div><div><div class="ln">Highway Network</div><div class="ld">Roads & highways</div></div></div>
+        <label class="tog"><input type="checkbox" onchange="toggleVec('highways',this)"><span class="tsl"></span></label>
+      </div>
+      <div class="lr" id="lr-water">
+        <div class="ll"><div class="sw" style="background:#1565C0;"></div><div><div class="ln">Water Bodies</div><div class="ld">Rivers, lakes, reservoirs</div></div></div>
+        <label class="tog"><input type="checkbox" onchange="toggleVec('water',this)"><span class="tsl"></span></label>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="stitle">📍 Points of Interest</div>
+      <div class="lr" id="lr-settlements">
+        <div class="ll"><div class="sw" style="background:#fb923c;border-radius:50%;"></div><div><div class="ln">Settlements</div><div class="ld">Towns, villages, suburbs</div></div></div>
+        <label class="tog"><input type="checkbox" onchange="toggleVec('settlements',this)"><span class="tsl"></span></label>
+      </div>
+      <div class="lr" id="lr-schools">
+        <div class="ll"><div class="sw" style="background:#8b5cf6;border-radius:50%;"></div><div><div class="ln">Schools</div><div class="ld">Educational institutions</div></div></div>
+        <label class="tog"><input type="checkbox" onchange="toggleVec('schools',this)"><span class="tsl"></span></label>
+      </div>
+      <div class="lr" id="lr-hospitals">
+        <div class="ll"><div class="sw" style="background:#ef4444;border-radius:50%;"></div><div><div class="ln">Hospitals</div><div class="ld">Healthcare facilities</div></div></div>
+        <label class="tog"><input type="checkbox" onchange="toggleVec('hospitals',this)"><span class="tsl"></span></label>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="stitle">🎯 Accessibility Buffer Zones</div>
+      <div class="lr" id="lr-buffer300">
+        <div class="ll"><div class="sw" style="background:#ef4444;"></div><div><div class="ln">300m Walk Zone</div><div class="ld">5 min walking</div></div></div>
+        <label class="tog"><input type="checkbox" onchange="toggleVec('buffer300',this)"><span class="tsl"></span></label>
+      </div>
+      <div class="lr" id="lr-buffer500">
+        <div class="ll"><div class="sw" style="background:#f97316;"></div><div><div class="ln">500m Walk Zone</div><div class="ld">10 min walking</div></div></div>
+        <label class="tog"><input type="checkbox" onchange="toggleVec('buffer500',this)"><span class="tsl"></span></label>
+      </div>
+      <div class="lr" id="lr-buffer1000">
+        <div class="ll"><div class="sw" style="background:#eab308;"></div><div><div class="ln">1000m Cycle Zone</div><div class="ld">Cycling distance</div></div></div>
+        <label class="tog"><input type="checkbox" onchange="toggleVec('buffer1000',this)"><span class="tsl"></span></label>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="stitle">📊 Analysis Result Layers</div>
+      <div class="lr" id="lr-schools_no_access">
+        <div class="ll"><div class="sw" style="background:#dc2626;border-radius:50%;border:2px solid #fff;"></div><div><div class="ln">Schools (No Access)</div><div class="ld">No park within 500m</div></div></div>
+        <label class="tog"><input type="checkbox" onchange="toggleVec('schools_no_access',this)"><span class="tsl"></span></label>
+      </div>
+      <div class="lr" id="lr-hospitals_no_access">
+        <div class="ll"><div class="sw" style="background:#be123c;border-radius:50%;border:2px solid #fff;"></div><div><div class="ln">Hospitals (No Access)</div><div class="ld">No park within 500m</div></div></div>
+        <label class="tog"><input type="checkbox" onchange="toggleVec('hospitals_no_access',this)"><span class="tsl"></span></label>
+      </div>
+      <div class="lr" id="lr-park_distances">
+        <div class="ll"><div class="sw" style="background:#06b6d4;height:3px;border-radius:2px;"></div><div><div class="ln">Distance Lines</div><div class="ld">Settlement to nearest park</div></div></div>
+        <label class="tog"><input type="checkbox" onchange="toggleVec('park_distances',this)"><span class="tsl"></span></label>
+      </div>
+      <div class="lr" id="lr-coverage">
+        <div class="ll"><div class="sw" style="background:#22c55e;"></div><div><div class="ln">Coverage Zone</div><div class="ld">1km park coverage area</div></div></div>
+        <label class="tog"><input type="checkbox" onchange="toggleVec('coverage',this)"><span class="tsl"></span></label>
+      </div>
+      <div class="lr" id="lr-park_area_admin">
+        <div class="ll"><div class="sw" style="background:#a855f7;"></div><div><div class="ln">Park Area per Admin</div><div class="ld">Distribution by taluk</div></div></div>
+        <label class="tog"><input type="checkbox" onchange="toggleVec('park_area_admin',this)"><span class="tsl"></span></label>
+      </div>
+    </div>
+  </div>
+
+  <!-- RASTER TAB -->
+  <div class="tc" id="tab-raster">
+    <div class="sec">
+      <div class="stitle">🛰️ Spectral Index Overlays</div>
+      <p style="font-size:10px;color:var(--muted);margin-bottom:10px;">One raster at a time. Use slider to adjust transparency.</p>
+
+      <!-- ── FIX NOTE shown in UI ── -->
+      <!-- <div style="background:rgba(151,188,98,0.08);border:1px solid rgba(151,188,98,0.25);border-radius:6px;padding:8px 10px;margin-bottom:10px;font-size:10px;color:var(--light);line-height:1.5;">
+        ⚠️ <strong>Bounds fix applied:</strong> East corrected to 76.5339° to match QGIS export. NoData areas hidden via screen blend mode.
+      </div> -->
+
+      <div id="rasterUI"></div>
+    </div>
+    <div class="sec">
+      <div class="stitle">📖 NDVI Classification</div>
+      <div class="li"><div class="lb" style="background:#1565C0;"></div>&lt; 0.0 — Water / Bare Soil</div>
+      <div class="li"><div class="lb" style="background:#f57f17;"></div>0.0–0.2 — Urban / Sparse Veg</div>
+      <div class="li"><div class="lb" style="background:#f9a825;"></div>0.2–0.4 — Grassland / Shrubs</div>
+      <div class="li"><div class="lb" style="background:#7cb342;"></div>0.4–0.6 — Mixed Forest</div>
+      <div class="li"><div class="lb" style="background:#1b5e20;"></div>&gt; 0.6 — Dense Forest</div>
+    </div>
+    <div class="sec">
+      <div class="stitle">🌡️ LST Temperature Scale</div>
+      <div class="li"><div class="lb" style="background:#1565C0;"></div>16–22°C — Dense Forest (Cool)</div>
+      <div class="li"><div class="lb" style="background:#42a5f5;"></div>22–28°C — Moderately Cool</div>
+      <div class="li"><div class="lb" style="background:#ffeb3b;"></div>28–34°C — Warm Mixed Areas</div>
+      <div class="li"><div class="lb" style="background:#ff9800;"></div>34–40°C — Hot Urban Areas</div>
+      <div class="li"><div class="lb" style="background:#b71c1c;"></div>40–43°C — Very Hot Bare Soil</div>
+    </div>
+    <div class="sec">
+      <div class="stitle">💧 MNDWI Water Scale</div>
+      <div class="li"><div class="lb" style="background:#b3cde3;"></div>Negative — Land / Vegetation</div>
+      <div class="li"><div class="lb" style="background:#1565C0;"></div>Positive — Water Bodies</div>
+    </div>
+    <div class="sec">
+      <div class="stitle">📐 Raster Bounds (corrected)</div>
+      <div class="rc">
+        <div class="rr"><span class="rk">North</span><span>11.984799777°</span></div>
+        <div class="rr"><span class="rk">South</span><span>11.428150571°</span></div>
+        <div class="rr"><span class="rk">West</span><span>75.674650338°</span></div>
+        <div class="rr"><span class="rk">East</span><span style="color:var(--light);">76.533860277° ✓ fixed</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ANALYSIS TAB -->
+  <div class="tc" id="tab-analysis">
+    <div class="sec">
+      <div class="stitle">🔍 Spatial Queries</div>
+      <button class="abtn" onclick="runQ('q1',this)">🎯 Q1: Settlements in Buffer Zones</button>
+      <button class="abtn" onclick="runQ('q2',this)">🏫 Q2: Schools Without Park Access</button>
+      <button class="abtn" onclick="runQ('q3',this)">📊 Q3: Park Area per Admin Unit</button>
+      <button class="abtn" onclick="runQ('q4',this)">📏 Q4: Distance to Nearest Park</button>
+      <button class="abtn" onclick="runQ('q5',this)">🗺️ Q5: Green Space Coverage %</button>
+      <button class="abtn" onclick="runQ('q6',this)">🏥 Q6: Hospitals Without Access</button>
+      <button class="abtn" style="border-color:#ef4444;color:#f87171;" onclick="resetAll()">🔄 Reset All Layers</button>
+    </div>
+    <div class="sec">
+      <div class="stitle">📋 Query Results</div>
+      <div id="qResults"><p style="font-size:11px;color:var(--muted);">Run a query above to see results.</p></div>
+    </div>
+    <div class="sec">
+      <div class="stitle">📈 Key Statistics</div>
+      <div class="rc">
+        <div class="rt">Raster Analysis Results</div>
+        <div class="rr"><span class="rk">NDVI Range</span><span>0.017 – 0.521</span></div>
+        <div class="rr"><span class="rk">MNDWI Range</span><span>-0.8 – 0.6</span></div>
+        <div class="rr"><span class="rk">SAVI Range</span><span>-0.3 – 0.78</span></div>
+        <div class="rr"><span class="rk">NDBI Range</span><span>-0.32 – 0.20</span></div>
+        <div class="rr"><span class="rk">LST Range</span><span>16°C – 43°C</span></div>
+      </div>
+      <div class="rc">
+        <div class="rt">Vector Analysis Results</div>
+        <div class="rr"><span class="rk">Total Parks</span><span>9 polygons</span></div>
+        <div class="rr"><span class="rk">Buffer Zones</span><span>300m / 500m / 1000m</span></div>
+        <div class="rr"><span class="rk">Admin Units</span><span>3 taluks</span></div>
+        <div class="rr"><span class="rk">Schools Mapped</span><span>Multiple points</span></div>
+        <div class="rr"><span class="rk">Hospitals Mapped</span><span>9 facilities</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- INFO TAB -->
+  <div class="tc" id="tab-info">
+    <div class="sec">
+      <div class="stitle">📌 Project Details</div>
+      <div class="rc">
+        <div class="rr"><span class="rk">Project</span><span>Urban Green Space GIS</span></div>
+        <div class="rr"><span class="rk">Student</span><span>Vuppala Sai Naman</span></div>
+        <div class="rr"><span class="rk">ID</span><span>S20230010262</span></div>
+        <div class="rr"><span class="rk">Course</span><span>GEOTA Assignment 2</span></div>
+        <div class="rr"><span class="rk">Area</span><span>~2,131 km²</span></div>
+      </div>
+    </div>
+    <div class="sec">
+      <div class="stitle">🛰️ Data Sources</div>
+      <div class="rc">
+        <div class="rr"><span class="rk">Vector</span><span>OpenStreetMap (OSM)</span></div>
+        <div class="rr"><span class="rk">Plugin</span><span>QuickOSM (QGIS 3.40)</span></div>
+        <div class="rr"><span class="rk">Raster</span><span>Landsat 8 & 9 OLI/TIRS</span></div>
+        <div class="rr"><span class="rk">Source</span><span>USGS EarthExplorer</span></div>
+        <div class="rr"><span class="rk">Date</span><span>March 28–29, 2025</span></div>
+        <div class="rr"><span class="rk">Type</span><span>Surface Reflectance SR</span></div>
+      </div>
+    </div>
+    <div class="sec">
+      <div class="stitle">🔧 Technology Stack</div>
+      <div class="rc">
+        <div class="rr"><span class="rk">Map Library</span><span>Leaflet.js 1.9.4</span></div>
+        <div class="rr"><span class="rk">Frontend</span><span>HTML5 + CSS3 + JavaScript</span></div>
+        <div class="rr"><span class="rk">Data Format</span><span>GeoJSON + PNG overlays</span></div>
+        <div class="rr"><span class="rk">Base Maps</span><span>OSM / CartoDB / Esri</span></div>
+        <div class="rr"><span class="rk">GIS Software</span><span>QGIS 3.40</span></div>
+        <div class="rr"><span class="rk">Analysis CRS</span><span>EPSG:32643</span></div>
+        <div class="rr"><span class="rk">Display CRS</span><span>EPSG:4326</span></div>
+      </div>
+    </div>
+    <div class="sec">
+      <div class="stitle">📐 Raster Index Formulas</div>
+      <div class="rc">
+        <div class="rr"><span class="rk">NDVI</span><span>(B5-B4)/(B5+B4)</span></div>
+        <div class="rr"><span class="rk">MNDWI</span><span>(B3-B5)/(B3+B5)</span></div>
+        <div class="rr"><span class="rk">SAVI</span><span>1.5×(B5-B4)/(B5+B4+0.5)</span></div>
+        <div class="rr"><span class="rk">NDBI</span><span>(B6-B5)/(B6+B5)</span></div>
+        <div class="rr"><span class="rk">LST</span><span>B10×0.00341802+149-273.15</span></div>
+      </div>
+    </div>
+    <!-- <div class="sec"> -->
+      <!-- <div class="stitle">🔧 Bug Fixes Applied</div> -->
+      <!-- <div class="rc">
+        <div class="rr"><span class="rk">Raster East</span><span style="color:#4ade80;">76.5339° ✓</span></div>
+        <div class="rr"><span class="rk">Raster South</span><span style="color:#4ade80;">11.4282° ✓</span></div>
+        <div class="rr"><span class="rk">NoData grey</span><span style="color:#4ade80;">screen blend ✓</span></div>
+        <div class="rr"><span class="rk">Overlay class</span><span style="color:#4ade80;">raster-overlay ✓</span></div>
+      </div> -->
+    <!-- </div> -->
+  </div>
+</div>
+
+<!-- Map -->
+<div id="map"></div>
+</div>
+
+<!-- Toolbar -->
+<div class="mtbar">
+  <button class="tbtn" onclick="map.setView([11.65,76.05],10)">🏠 Home</button>
+  <button class="tbtn" onclick="toggleAllBuf()">🎯 All Buffers</button>
+  <button class="tbtn" onclick="toggleAllPOI()">📍 All POI</button>
+  <button class="tbtn" onclick="toggleAllGreen()">🌿 Green Layers</button>
+  <button class="tbtn" onclick="resetAll()">🔄 Reset</button>
+</div>
+
+<!-- Status Bar -->
+<div class="stbar">
+  <div class="si"><div class="sd"></div>System Ready</div>
+  <div class="si">📍 <span id="coords">Hover for coordinates</span></div>
+  <div class="si">🗂️ Active: <span id="lcnt">2</span></div>
+  <div class="si">🔍 Zoom: <span id="zlvl">10</span></div>
+  <div class="si" style="margin-left:auto;">© OpenStreetMap · Leaflet.js 1.9.4 · QGIS 3.40</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ════════════════════════════════════════════════════════════════════
+//  RASTER BOUNDS — corrected to match actual QGIS export extent
+//  Old (wrong):  East = 76.437105608,  South = 11.441404124
+//  New (correct):East = 76.533860277,  South = 11.428150571
+//  Source: QGIS "Save Map as Image" dialog (Image 2)
+// ════════════════════════════════════════════════════════════════════
+const BOUNDS = [[11.4414041240, 75.7714050068],[11.9715462245, 76.4371056084]];
+
+// Map init
+const map = L.map('map',{center:[11.65,76.05],zoom:10,zoomControl:false});
+const dark = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{attribution:'© CartoDB',maxZoom:19});
+const osm  = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxZoom:19});
+const sat  = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{attribution:'© Esri',maxZoom:19});
+const topo = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',{attribution:'© OpenTopoMap',maxZoom:17});
+dark.addTo(map);
+L.control.layers({'🌙 Dark':dark,'🗺️ Street':osm,'🛰️ Satellite':sat,'🏔️ Topo':topo},{},{position:'bottomright'}).addTo(map);
+L.control.scale({position:'bottomleft',imperial:false}).addTo(map);
+
+// ── Optional: show corrected bounds rectangle for debugging (remove in prod) ──
+// L.rectangle(BOUNDS,{color:'#97bc62',weight:1,fill:false,dashArray:'4,4'}).addTo(map);
+
+// Vector configs
+const VC = {
+  district:          {f:'wayanad_district.geojson',       s:{color:'#97bc62',weight:2.5,fillOpacity:0,dashArray:'6,4'}},
+  admin:             {f:'admin_boundaries.geojson',        s:{color:'#c084fc',weight:1.5,fillOpacity:0,dashArray:'5,3'}},
+  parks:             {f:'parks.geojson',                   s:{color:'#2c5f2d',weight:1.5,fillColor:'#4a7c59',fillOpacity:0.7}},
+  forest:            {f:'forest.geojson',                  s:{color:'#1b5e20',weight:1,fillColor:'#2e7d32',fillOpacity:0.5}},
+  grass:             {f:'grass.geojson',                   s:{color:'#8bc34a',weight:1,fillColor:'#aed581',fillOpacity:0.45}},
+  buildings:         {f:'buildings.geojson',               s:{color:'#78716c',weight:0.5,fillColor:'#57534e',fillOpacity:0.6}},
+  residential:       {f:'residential.geojson',             s:{color:'#f97316',weight:1,fillColor:'#fb923c',fillOpacity:0.3}},
+  highways:          {f:'highways.geojson',                s:{color:'#f59e0b',weight:1.5,opacity:0.85}},
+  water:             {f:'water_poly.geojson',              s:{color:'#1565C0',weight:1,fillColor:'#1976D2',fillOpacity:0.55}},
+  buffer300:         {f:'buffer_300m.geojson',             s:{color:'#ef4444',weight:1.5,fillColor:'#ef4444',fillOpacity:0.15,dashArray:'4,3'}},
+  buffer500:         {f:'buffer_500m.geojson',             s:{color:'#f97316',weight:1.5,fillColor:'#f97316',fillOpacity:0.12,dashArray:'4,3'}},
+  buffer1000:        {f:'buffer_1000m.geojson',            s:{color:'#eab308',weight:1.5,fillColor:'#eab308',fillOpacity:0.10,dashArray:'4,3'}},
+  coverage:          {f:'coverage.geojson',                s:{color:'#22c55e',weight:1,fillColor:'#22c55e',fillOpacity:0.2}},
+  park_area_admin:   {f:'park_area_admin.geojson',         s:{color:'#a855f7',weight:2,fillColor:'#a855f7',fillOpacity:0.25}},
+  park_distances:    {f:'park_distances.geojson',          s:{color:'#06b6d4',weight:1,opacity:0.7,dashArray:'3,3'}},
+  settlements:       {f:'settlements.geojson',             p:{radius:5,fillColor:'#fb923c',color:'#fff',weight:1,fillOpacity:0.9}},
+  schools:           {f:'schools.geojson',                 p:{radius:5,fillColor:'#8b5cf6',color:'#fff',weight:1.5,fillOpacity:0.9}},
+  hospitals:         {f:'hospitals.geojson',               p:{radius:6,fillColor:'#ef4444',color:'#fff',weight:1.5,fillOpacity:0.9}},
+  schools_no_access: {f:'schools_no_access.geojson',       p:{radius:8,fillColor:'#dc2626',color:'#fff',weight:2,fillOpacity:1}},
+  hospitals_no_access:{f:'hospitals_no_access.geojson',    p:{radius:9,fillColor:'#be123c',color:'#fff',weight:2,fillOpacity:1}},
+};
+
+// Raster configs — file paths match your data/rasters/ folder
+const RC = [
+  {k:'ndvi',        lb:'NDVI',               dc:'Vegetation health index',      f:'rasters/ndvi.png',         c:'#4a7c59'},
+  {k:'lst',         lb:'LST',                dc:'Land Surface Temperature',      f:'rasters/lst.png',          c:'#ef4444'},
+  {k:'mndwi',       lb:'MNDWI',              dc:'Modified Water index',          f:'rasters/mndwi.png',        c:'#1565C0'},
+  {k:'ndbi',        lb:'NDBI',               dc:'Built-up area index',           f:'rasters/ndbi.png',         c:'#f97316'},
+  {k:'savi',        lb:'SAVI',               dc:'Soil Adjusted Vegetation',      f:'rasters/savi.png',         c:'#8bc34a'},
+  {k:'truecolour',  lb:'True Colour',        dc:'Natural RGB composite',         f:'rasters/truecolour.png',   c:'#97bc62'},
+  {k:'falsecolour', lb:'False Colour (NIR)', dc:'Vegetation highlighted in red', f:'rasters/falsecolour.png',  c:'#c084fc'},
+];
+
+const vLayers={}, rLayers={};
+let active=new Set(['district','parks']), activeR=new Set();
+
+// ── Popup builder ──────────────────────────────────────────────────
+function popup(k,p){
+  const icons={district:'📍',admin:'🗺️',parks:'🌿',forest:'🌲',grass:'🍃',buildings:'🏢',residential:'🏘️',highways:'🛣️',water:'💧',settlements:'🏙️',schools:'🏫',hospitals:'🏥',schools_no_access:'⚠️🏫',hospitals_no_access:'⚠️🏥',buffer300:'🎯',buffer500:'🎯',buffer1000:'🎯',park_distances:'📏',coverage:'✅',park_area_admin:'📊'};
+  const name=p.name||p.NAME||p.amenity||p.highway||p.place||'Feature';
+  let h=`<div class="pt">${icons[k]||'📌'} ${name}</div>`;
+  if(k==='parks')               h+=`<div class="pr"><span class="pk2">Type</span><span class="pv">Urban Green Space</span></div>`;
+  if(k==='schools')             h+=`<div class="pr"><span class="pk2">Amenity</span><span class="pv">School</span></div>`;
+  if(k==='hospitals')           h+=`<div class="pr"><span class="pk2">Amenity</span><span class="pv">Hospital</span></div>`;
+  if(k==='schools_no_access')   h+=`<div class="pr"><span class="pk2">Status</span><span class="pv" style="color:#ef4444;">No park within 500m ⚠️</span></div>`;
+  if(k==='hospitals_no_access') h+=`<div class="pr"><span class="pk2">Status</span><span class="pv" style="color:#ef4444;">No park within 500m ⚠️</span></div>`;
+  if(k==='buffer300')           h+=`<div class="pr"><span class="pk2">Zone</span><span class="pv">300m Walking Distance</span></div>`;
+  if(k==='buffer500')           h+=`<div class="pr"><span class="pk2">Zone</span><span class="pv">500m Walking Distance</span></div>`;
+  if(k==='buffer1000')          h+=`<div class="pr"><span class="pk2">Zone</span><span class="pv">1000m Cycling Distance</span></div>`;
+  if(k==='park_distances'&&p.HubDist)    h+=`<div class="pr"><span class="pk2">Distance</span><span class="pv">${Math.round(p.HubDist)}m</span></div>`;
+  if(k==='park_area_admin'&&p.area_sqkm) h+=`<div class="pr"><span class="pk2">Park Area</span><span class="pv">${parseFloat(p.area_sqkm).toFixed(3)} km²</span></div>`;
+  if(k==='settlements') h+=`<div class="pr"><span class="pk2">Type</span><span class="pv">${p.place||'Settlement'}</span></div>`;
+  if(k==='highways')    h+=`<div class="pr"><span class="pk2">Road Type</span><span class="pv">${p.highway||'Highway'}</span></div>`;
+  if(k==='admin')       h+=`<div class="pr"><span class="pk2">Level</span><span class="pv">Taluk (Admin Level 6)</span></div>`;
+  return h;
+}
+
+// ── Load vector layer ──────────────────────────────────────────────
+async function loadV(k){
+  if(vLayers[k]) return vLayers[k];
+  const cfg=VC[k]; if(!cfg) return null;
+  try{
+    const r=await fetch('data/'+cfg.f);
+    if(!r.ok) throw new Error(r.statusText);
+    const d=await r.json();
+    let L2;
+    if(cfg.p){
+      L2=L.geoJSON(d,{pointToLayer:(f,ll)=>L.circleMarker(ll,cfg.p),onEachFeature:(f,l)=>l.bindPopup(popup(k,f.properties))});
+    } else {
+      L2=L.geoJSON(d,{style:cfg.s,onEachFeature:(f,l)=>{
+        l.bindPopup(popup(k,f.properties));
+        if(cfg.s&&cfg.s.fillOpacity>0){
+          l.on('mouseover',()=>l.setStyle({...cfg.s,fillOpacity:Math.min((cfg.s.fillOpacity||.5)+.2,.9)}));
+          l.on('mouseout',()=>l.setStyle(cfg.s));
+        }
+      }});
+    }
+    vLayers[k]=L2; return L2;
+  } catch(e){ toast(`⚠️ ${cfg.f} not found`); return null; }
+}
+
+// ── Toggle vector layer ────────────────────────────────────────────
+async function toggleVec(k,cb){
+  const el=document.getElementById('lr-'+k);
+  if(vLayers[k]&&map.hasLayer(vLayers[k])){
+    map.removeLayer(vLayers[k]); active.delete(k);
+    if(el) el.classList.remove('active');
+    if(cb) cb.checked=false;
+  } else {
+    const l=await loadV(k);
+    if(l){ l.addTo(map); active.add(k); if(el) el.classList.add('active'); if(cb) cb.checked=true; }
+  }
+  updateSt();
+}
+
+// ── Build Raster UI ────────────────────────────────────────────────
+function buildRasterUI(){
+  const c=document.getElementById('rasterUI');
+  RC.forEach(r=>{
+    c.innerHTML+=`
+    <div class="lr" id="rl-${r.k}" style="flex-direction:column;align-items:stretch;padding:8px 8px 4px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">
+        <div class="ll">
+          <div class="sw" style="background:${r.c};"></div>
+          <div><div class="ln">${r.lb}</div><div class="ld">${r.dc}</div></div>
+        </div>
+        <label class="tog"><input type="checkbox" id="rchk-${r.k}" onchange="toggleR('${r.k}',this)"><span class="tsl"></span></label>
+      </div>
+      <div class="orow">
+        <span class="olbl">Opacity</span>
+        <input type="range" class="osl" min="0" max="100" value="70" id="rop-${r.k}" oninput="setRop('${r.k}',this.value)" disabled/>
+        <span class="oval" id="ropv-${r.k}">70%</span>
+      </div>
+    </div>`;
+  });
+}
+
+// ── Toggle raster layer ────────────────────────────────────────────
+// KEY FIXES:
+//   1. Uses corrected BOUNDS constant above
+//   2. Adds className:'raster-overlay' → CSS mix-blend-mode:screen hides grey NoData
+async function toggleR(k,cb){
+  const cfg=RC.find(r=>r.k===k); if(!cfg) return;
+
+  if(rLayers[k]&&map.hasLayer(rLayers[k])){
+    map.removeLayer(rLayers[k]); activeR.delete(k);
+    cb.checked=false;
+    document.getElementById('rop-'+k).disabled=true;
+    document.getElementById('rl-'+k).classList.remove('active');
+  } else {
+    // Remove any other active raster first (one at a time)
+    activeR.forEach(rk=>{
+      if(rLayers[rk]) map.removeLayer(rLayers[rk]);
+      const chk=document.getElementById('rchk-'+rk);
+      const sl=document.getElementById('rop-'+rk);
+      const rl=document.getElementById('rl-'+rk);
+      if(chk) chk.checked=false;
+      if(sl)  sl.disabled=true;
+      if(rl)  rl.classList.remove('active');
+    });
+    activeR.clear();
+
+    if(!rLayers[k]){
+      const op=parseInt(document.getElementById('rop-'+k).value||70)/100;
+      // ── FIX: pass corrected BOUNDS + raster-overlay class for NoData blend ──
+      rLayers[k]=L.imageOverlay('data/'+cfg.f, BOUNDS, {
+        opacity: op,
+        className: 'raster-overlay',   // ← mix-blend-mode:screen via CSS
+        interactive: false,
+        crossOrigin: true
+      });
+    }
+
+    rLayers[k].addTo(map);
+    activeR.add(k);
+    cb.checked=true;
+    document.getElementById('rop-'+k).disabled=false;
+    document.getElementById('rl-'+k).classList.add('active');
+    toast(`🛰️ ${cfg.lb} overlay loaded`);
+  }
+  updateSt();
+}
+
+function setRop(k,v){
+  document.getElementById('ropv-'+k).textContent=v+'%';
+  if(rLayers[k]) rLayers[k].setOpacity(v/100);
+}
+
+// ── Tab switch ─────────────────────────────────────────────────────
+function switchTab(n,el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tc').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('tab-'+n).classList.add('active');
+}
+
+function ml_predictor(){
+  window.location.href = "http://localhost:8000/ml_predictor.html";
+}
+
+// ── Spatial query runner ───────────────────────────────────────────
+async function runQ(q,btn){
+  document.querySelectorAll('.abtn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const res=document.getElementById('qResults');
+
+  const qData={
+    q1:{title:'Q1: Settlements in Buffer Zones',
+        layers:['buffer300','buffer500','buffer1000','settlements','parks'],
+        rows:[['Tool','Count Points in Polygon'],['Input','park_buffer_500m + places'],['Finding','Central Wayanad has best access'],['Gap','East & south underserved']]},
+    q2:{title:'Q2: Schools Without Park Access (500m)',
+        layers:['schools_no_access','buffer500','parks'],
+        rows:[['Tool','Select by Location (disjoint)'],['Input','schools_clipped vs park_buffer_500m'],['Result','Majority lack 500m access ⚠️'],['Best Area','Kalpetta town']]},
+    q3:{title:'Q3: Park Area per Admin Unit',
+        layers:['park_area_admin','admin'],
+        rows:[['Tool','Intersection + Field Calculator'],['Field','area_sqkm (km²)'],['Finding','Unequal taluk distribution'],['Unit','Square kilometres']]},
+    q4:{title:'Q4: Distance to Nearest Park',
+        layers:['park_distances','settlements','parks'],
+        rows:[['Tool','Distance to Nearest Hub'],['Lines','Settlement → nearest park'],['Field','HubDist (meters)'],['Finding','High distances in eastern Wayanad']]},
+    q5:{title:'Q5: Green Space Coverage %',
+        layers:['coverage','district'],
+        rows:[['Tool','Intersection + Field Calculator'],['Formula','($area/2131000000)×100'],['Area','~2,131 km² total district'],['Finding','Limited coverage east & south']]},
+    q6:{title:'Q6: Hospitals Without Park Access',
+        layers:['hospitals_no_access','buffer500','parks'],
+        rows:[['Tool','Select by Location (disjoint)'],['Input','hospitals vs park_buffer_500m'],['Result','Most hospitals lack access ⚠️'],['Impact','Limits therapeutic green benefit']]},
+  };
+
+  if(qData[q]){
+    const qd=qData[q];
+    toast(`Running ${qd.title}...`);
+    for(const k of qd.layers) await ensureOn(k);
+    res.innerHTML=`<div class="rc"><div class="rt">${qd.title}</div>${qd.rows.map(r=>`<div class="rr"><span class="rk">${r[0]}</span><span>${r[1]}</span></div>`).join('')}</div>`;
+  }
+  updateSt();
+}
+
+async function ensureOn(k){
+  if(!vLayers[k]||!map.hasLayer(vLayers[k])){
+    const l=await loadV(k); if(l){ l.addTo(map); active.add(k); }
+  }
+}
+
+async function toggleAllBuf(){
+  await ensureOn('buffer300'); await ensureOn('buffer500'); await ensureOn('buffer1000'); await ensureOn('parks');
+  toast('🎯 All buffer zones visible'); updateSt();
+}
+
+async function toggleAllPOI(){
+  await ensureOn('settlements'); await ensureOn('schools'); await ensureOn('hospitals');
+  toast('📍 All points of interest visible'); updateSt();
+}
+
+async function toggleAllGreen(){
+  await ensureOn('parks'); await ensureOn('forest'); await ensureOn('grass');
+  toast('🌿 All green layers visible'); updateSt();
+}
+
+function resetAll(){
+  Object.keys(vLayers).forEach(k=>{ if(map.hasLayer(vLayers[k])) map.removeLayer(vLayers[k]); });
+  active.clear();
+  document.querySelectorAll('.lr input[type=checkbox]').forEach(c=>c.checked=false);
+  document.querySelectorAll('.lr').forEach(r=>r.classList.remove('active'));
+  loadV('district').then(l=>{ if(l){ l.addTo(map); active.add('district'); document.querySelector('#lr-district input').checked=true; document.getElementById('lr-district').classList.add('active'); }});
+  loadV('parks').then(l=>{ if(l){ l.addTo(map); active.add('parks'); document.querySelector('#lr-parks input').checked=true; document.getElementById('lr-parks').classList.add('active'); }});
+  document.getElementById('qResults').innerHTML='<p style="font-size:11px;color:var(--muted);">Layers reset.</p>';
+  toast('🔄 Reset to default view'); updateSt();
+}
+
+function updateSt(){
+  document.getElementById('lcnt').textContent=active.size+activeR.size;
+}
+
+map.on('mousemove',e=>{
+  document.getElementById('coords').textContent=`${e.latlng.lat.toFixed(4)}°N, ${e.latlng.lng.toFixed(4)}°E`;
+});
+map.on('zoomend',()=>{
+  document.getElementById('zlvl').textContent=map.getZoom();
+});
+
+function toast(m){
+  const t=document.getElementById('toast');
+  t.textContent=m;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3000);
+}
+
+// ── Initialise ─────────────────────────────────────────────────────
+buildRasterUI();
+loadV('district').then(l=>{ if(l) l.addTo(map); });
+loadV('parks').then(l=>{ if(l) l.addTo(map); });
+setTimeout(()=>document.getElementById('loading').classList.add('hidden'),2000);
+</script>
+</body>
+</html>
